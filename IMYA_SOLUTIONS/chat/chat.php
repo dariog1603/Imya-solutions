@@ -803,6 +803,28 @@ if ($negociacion) {
             opacity: 0.9;
         }
 
+        .wa-header-actions {
+            flex: 0 0 auto;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .wa-clear-btn {
+            background: none;
+            border: none;
+            color: #FFFFFF;
+            font-size: 17px;
+            opacity: 0.85;
+            cursor: pointer;
+            padding: 0;
+            line-height: 1;
+        }
+
+        .wa-clear-btn:hover {
+            opacity: 1;
+        }
+
         .wa-messages {
             flex: 1 1 auto;
             overflow-y: auto;
@@ -1019,67 +1041,6 @@ if ($negociacion) {
             font-size: 12.5px;
         }
 
-        .wa-quick-panel {
-            flex: 0 0 auto;
-            display: none;
-            background: rgba(255,255,255,0.03);
-            border-top: 1px solid rgba(42, 123, 255, 0.2);
-            padding: 10px 12px;
-        }
-
-        .wa-quick-panel.open {
-            display: block;
-        }
-
-        .wa-quick-panel h4 {
-            margin: 0 0 8px;
-            font-size: 12px;
-            color: #6FA8FF;
-            text-transform: uppercase;
-            letter-spacing: 0.4px;
-        }
-
-        .wa-quick-item {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            background: rgba(255,255,255,0.04);
-            border: 1px solid rgba(255,255,255,0.1);
-            border-radius: 10px;
-            padding: 8px 10px;
-            margin-bottom: 8px;
-        }
-
-        .wa-quick-item label {
-            font-size: 13px;
-            color: #EAEAEF;
-            white-space: nowrap;
-            flex: 0 0 auto;
-        }
-
-        .wa-quick-item input {
-            flex: 1 1 auto;
-            min-width: 0;
-            border: 1px solid rgba(255,255,255,0.15);
-            background: rgba(0,0,0,0.25);
-            color: #F2F0F8;
-            border-radius: 8px;
-            padding: 6px 8px;
-            font-size: 13px;
-        }
-
-        .wa-quick-item button {
-            flex: 0 0 auto;
-            background: linear-gradient(135deg, #2A7BFF, #E8319B);
-            color: #FFFFFF;
-            border: none;
-            border-radius: 16px;
-            padding: 6px 12px;
-            font-size: 12.5px;
-            font-weight: 600;
-            cursor: pointer;
-        }
-
         .wa-compose-wrap {
             flex: 0 0 auto;
             background: rgba(255,255,255,0.03);
@@ -1091,19 +1052,6 @@ if ($negociacion) {
             display: flex;
             align-items: flex-end;
             gap: 8px;
-        }
-
-        .wa-plus {
-            flex: 0 0 auto;
-            width: 40px;
-            height: 40px;
-            border-radius: 50%;
-            background: linear-gradient(135deg, #2A7BFF, #E8319B);
-            color: #FFFFFF;
-            border: none;
-            font-size: 22px;
-            line-height: 1;
-            cursor: pointer;
         }
 
         .wa-compose textarea {
@@ -1189,13 +1137,28 @@ if ($negociacion) {
 
         </div>
 
-        <a
-            class="wa-home"
-            href="<?php echo $tipo === 'cliente' ? '../cliente.php' : '../tecnico.php'; ?>"
-            title="Ir al panel"
-        >
-            💬
-        </a>
+        <div class="wa-header-actions">
+
+            <form
+                method="POST"
+                action="vaciar_chat.php"
+                id="waVaciarForm"
+            >
+                <input type="hidden" name="id_reparacion" value="<?php echo $id_reparacion; ?>">
+                <button type="submit" class="wa-clear-btn" title="Vaciar chat">
+                    🗑️
+                </button>
+            </form>
+
+            <a
+                class="wa-home"
+                href="<?php echo $tipo === 'cliente' ? '../cliente.php' : '../tecnico.php'; ?>"
+                title="Ir al panel"
+            >
+                💬
+            </a>
+
+        </div>
 
     </div>
 
@@ -1224,7 +1187,7 @@ if ($negociacion) {
                 !$es_sistema &&
                 intval($mensaje["id_mensaje"]) === $id_ultimo_mensaje;
 
-            $puede_borrar = $es_mio && !$es_sistema;
+            $puede_borrar = $es_mio;
 
             ?>
 
@@ -1326,55 +1289,6 @@ if ($negociacion) {
 
     <?php endif; ?>
 
-    <?php if ($tipo === "tecnico"): ?>
-
-    <div class="wa-quick-panel" id="waQuickPanel">
-
-        <h4>Respuestas rápidas</h4>
-
-        <form method="POST" action="enviar.php" class="wa-quick-item">
-
-            <input type="hidden" name="tipo_mensaje" value="presupuesto">
-            <input type="hidden" name="id_reparacion" value="<?php echo $id_reparacion; ?>">
-
-            <label>El presupuesto será de: $</label>
-
-            <input type="number" name="dato" placeholder="45000" required>
-
-            <button type="submit">Enviar</button>
-
-        </form>
-
-        <form method="POST" action="enviar.php" class="wa-quick-item">
-
-            <input type="hidden" name="tipo_mensaje" value="error">
-            <input type="hidden" name="id_reparacion" value="<?php echo $id_reparacion; ?>">
-
-            <label>El fallo fue:</label>
-
-            <input type="text" name="dato" placeholder="Fuente dañada" required>
-
-            <button type="submit">Enviar</button>
-
-        </form>
-
-        <form method="POST" action="enviar.php" class="wa-quick-item">
-
-            <input type="hidden" name="tipo_mensaje" value="fecha">
-            <input type="hidden" name="id_reparacion" value="<?php echo $id_reparacion; ?>">
-
-            <label>Estará listo para el:</label>
-
-            <input type="date" name="dato" required>
-
-            <button type="submit">Enviar</button>
-
-        </form>
-
-    </div>
-
-    <?php endif; ?>
-
     <!-- ================= COMPOSE BAR ================= -->
 
     <div class="wa-edit-banner" id="waEditBanner">
@@ -1387,14 +1301,6 @@ if ($negociacion) {
     <div class="wa-compose-wrap">
 
         <div class="wa-compose">
-
-            <?php if ($tipo === "tecnico"): ?>
-
-                <button type="button" class="wa-plus" id="waPlusBtn" title="Respuestas rápidas">
-                    +
-                </button>
-
-            <?php endif; ?>
 
             <form method="POST" action="enviar.php" id="waComposeForm">
 
@@ -1442,12 +1348,13 @@ if ($negociacion) {
 
     (function () {
 
-        var plusBtn = document.getElementById("waPlusBtn");
-        var quickPanel = document.getElementById("waQuickPanel");
+        var vaciarForm = document.getElementById("waVaciarForm");
 
-        if (plusBtn && quickPanel) {
-            plusBtn.addEventListener("click", function () {
-                quickPanel.classList.toggle("open");
+        if (vaciarForm) {
+            vaciarForm.addEventListener("submit", function (e) {
+                if (!confirm("¿Vaciar el chat? Esto borra todos tus mensajes en esta conversación y no se puede deshacer.")) {
+                    e.preventDefault();
+                }
             });
         }
 

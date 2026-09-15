@@ -21,37 +21,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["accion"])) {
         $nuevo_estado = ($accion === "aprobar") ? "aprobado" : "rechazado";
 
         // Verificación de permiso (solo lectura, no toca Reparacion en un UPDATE)
-        $sql = "SELECT p.estado
-                FROM Presupuesto p
-                INNER JOIN Reparacion r
-                    ON p.id_reparacion = r.id_reparacion
-                INNER JOIN Dispositivo d
-                    ON r.id_dispositivo = d.id_dispositivo
-                WHERE p.id_presupuesto = ?
-                AND d.id_cliente = ?";
-
-        $stmt = $conexion->prepare($sql);
-        $stmt->bind_param("ii", $id_presupuesto, $id_cliente);
-        $stmt->execute();
-
-        $verificacion = $stmt->get_result()->fetch_assoc();
-
-        if ($verificacion && $verificacion["estado"] === "pendiente") {
-
-            // UPDATE de una sola tabla: así el trigger puede
-            // actualizar Reparacion sin que MySQL lo bloquee.
-            $sql = "UPDATE Presupuesto
-                    SET estado = ?
-                    WHERE id_presupuesto = ?
-                    AND estado = 'pendiente'";
-
-            $stmt = $conexion->prepare($sql);
-            $stmt->bind_param("si", $nuevo_estado, $id_presupuesto);
-            $stmt->execute();
-
-        }
-
-        $sql = "SELECT p.id_reparacion, r.id_tecnico
+        $sql = "SELECT p.estado, p.id_reparacion, r.id_tecnico
                 FROM Presupuesto p
                 INNER JOIN Reparacion r
                     ON p.id_reparacion = r.id_reparacion
@@ -66,10 +36,21 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["accion"])) {
 
         $datos = $stmt->get_result()->fetch_assoc();
 
-        if ($datos) {
+        if ($datos && $datos["estado"] === "pendiente") {
 
             $id_reparacion_p = $datos["id_reparacion"];
             $id_tecnico_p = $datos["id_tecnico"];
+
+            // UPDATE de una sola tabla: así el trigger puede
+            // actualizar Reparacion sin que MySQL lo bloquee.
+            $sql = "UPDATE Presupuesto
+                    SET estado = ?
+                    WHERE id_presupuesto = ?
+                    AND estado = 'pendiente'";
+
+            $stmt = $conexion->prepare($sql);
+            $stmt->bind_param("si", $nuevo_estado, $id_presupuesto);
+            $stmt->execute();
 
             $mensaje = ($nuevo_estado === "aprobado")
                 ? "El cliente aprobó el presupuesto."
@@ -83,9 +64,12 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["accion"])) {
             $stmt->bind_param("iiis", $id_reparacion_p, $id_cliente, $id_tecnico_p, $mensaje);
             $stmt->execute();
 
+            // Ya no hace falta actualizar Reparacion acá a mano:
+            // el trigger trg_presupuesto_update_actualiza_reparacion
+            // se encarga de pasarla a 'aprobado' cuando corresponde.
         }
 
-        header("Location: cliente.php?tab=presupuestos");
+        header("Location: cliente.php?tab=en_reparacion");
         exit;
 
     }
@@ -133,36 +117,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["accion"])) {
             }
         }
 
-        header("Location: cliente.php?tab=presupuestos&negociacion=1");
+        header("Location: cliente.php?tab=en_reparacion&negociacion=1");
         exit;
 
     }
 }
-
-$sql = "SELECT
-            p.id_presupuesto,
-            p.id_reparacion,
-            p.monto,
-            p.detalle,
-            p.estado,
-            p.fecha_creacion,
-            d.marca,
-            d.modelo,
-            d.tipo_dispositivo
-        FROM Presupuesto p
-        INNER JOIN Reparacion r
-            ON p.id_reparacion = r.id_reparacion
-        INNER JOIN Dispositivo d
-            ON r.id_dispositivo = d.id_dispositivo
-        WHERE d.id_cliente = ?
-        ORDER BY p.id_presupuesto DESC";
-
-$stmt = $conexion->prepare($sql);
-$stmt->bind_param("i", $id_cliente);
-$stmt->execute();
-
-$presupuestos = $stmt->get_result();
-$total_presupuestos = $presupuestos->num_rows;
 
 $sql = "SELECT
             r.id_reparacion,
@@ -524,13 +483,13 @@ $total_pendientes = $pendientes->num_rows;
 
         .wa-track {
             display: flex;
-            width: 300%;
+            width: 200%;
             height: 100%;
             transition: transform 0.25s ease;
         }
 
         .wa-panel {
-            width: 33.3333%;
+            width: 50%;
             overflow-y: auto;
         }
 
@@ -780,6 +739,100 @@ $total_pendientes = $pendientes->num_rows;
             color: #6EE7A8;
         }
 
+        .wa-item-toggle {
+            width: 100%;
+            background: none;
+            border: none;
+            border-left: none;
+            border-right: none;
+            border-top: none;
+            font-family: inherit;
+            text-align: left;
+            cursor: pointer;
+        }
+
+        .wa-chevron-toggle {
+            flex: 0 0 auto;
+            color: #C79BF5;
+            font-size: 13px;
+            transition: transform 0.2s ease;
+        }
+
+        .wa-item-toggle.open .wa-chevron-toggle {
+            transform: rotate(180deg);
+        }
+
+        .wa-detail {
+            max-height: 0;
+            overflow: hidden;
+            background: rgba(178, 75, 243, 0.05);
+            border-bottom: 1px solid rgba(178, 75, 243, 0.1);
+            transition: max-height 0.35s ease;
+        }
+
+        .wa-detail.open {
+            max-height: 2400px;
+        }
+
+        .wa-detail-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 8px 16px;
+            border-bottom: 1px solid rgba(255,255,255,0.04);
+            font-size: 13px;
+        }
+
+        .wa-detail-label {
+            color: #9C8CB8;
+            flex: 0 0 auto;
+        }
+
+        .wa-detail-value {
+            color: #F2F0F8;
+            text-align: right;
+            font-weight: 600;
+        }
+
+        .wa-detail-actions {
+            padding: 12px 16px 4px;
+            display: flex;
+            gap: 8px;
+        }
+
+        .wa-detail-btn {
+            flex: 1 1 0;
+            display: block;
+            text-align: center;
+            text-decoration: none;
+            font-size: 12.5px;
+            font-weight: 700;
+            padding: 9px 10px;
+            border-radius: 16px;
+            background: linear-gradient(135deg, #7C4DFF, #B24BF3);
+            color: #FFFFFF;
+        }
+
+        .wa-detail-btn-secundario {
+            background: rgba(178, 75, 243, 0.12);
+            border: 1px solid rgba(178, 75, 243, 0.4);
+            color: #D9A8FF;
+        }
+
+        .wa-detail-presu {
+            margin: 4px 14px 14px;
+            padding: 12px 14px;
+            background: rgba(178, 75, 243, 0.08);
+            border: 1px solid rgba(178, 75, 243, 0.2);
+            border-radius: 12px;
+        }
+
+        .wa-detail-presu-vacio {
+            padding: 14px 16px 18px;
+            font-size: 13px;
+            color: #9C8CB8;
+        }
+
     </style>
 
 </head>
@@ -828,20 +881,11 @@ $total_pendientes = $pendientes->num_rows;
 
         <div class="wa-tabbar">
 
-            <button class="wa-tab" data-tab="0" type="button">
-                💰 PRESUPUESTOS
-                <?php if ($total_presupuestos > 0): ?>
-                    <span class="wa-tab-count">
-                        <?php echo $total_presupuestos; ?>
-                    </span>
-                <?php endif; ?>
-            </button>
-
-            <button class="wa-tab active" data-tab="1" type="button">
+            <button class="wa-tab active" data-tab="0" type="button">
                 💬 CHATS
             </button>
 
-            <button class="wa-tab" data-tab="2" type="button">
+            <button class="wa-tab" data-tab="1" type="button">
                 🔧 EN REPARACIÓN
                 <?php if ($total_pendientes > 0): ?>
                     <span class="wa-tab-count">
@@ -857,119 +901,6 @@ $total_pendientes = $pendientes->num_rows;
     <div class="wa-viewport">
 
         <div class="wa-track">
-
-            <div class="wa-panel">
-
-                <?php if (isset($_GET["negociacion"])): ?>
-
-                    <div class="presu-note">
-                        Tu propuesta fue enviada al técnico por el chat.
-                    </div>
-
-                <?php endif; ?>
-
-                <?php if ($total_presupuestos > 0): ?>
-
-                    <p class="wa-section-title">
-                        Mis presupuestos (<?php echo $total_presupuestos; ?>)
-                    </p>
-
-                    <?php $np = 0; while ($p = $presupuestos->fetch_assoc()): $np++; ?>
-
-                        <div class="presu-card">
-
-                            <div class="presu-top">
-
-                                <span class="presu-device">
-                                    <?php echo iconoDispositivo($p["tipo_dispositivo"]); ?>
-                                    <?php
-                                    echo htmlspecialchars(
-                                        $p["marca"] . " " . $p["modelo"]
-                                    );
-                                    ?>
-                                </span>
-
-                                <span
-                                    class="presu-badge"
-                                    style="background: <?php echo colorPresupuesto($p['estado']); ?>;"
-                                >
-                                    <?php echo textoPresupuesto($p["estado"]); ?>
-                                </span>
-
-                            </div>
-
-                            <div class="presu-monto">
-                                $<?php echo number_format((float) $p["monto"], 2, ',', '.'); ?>
-                            </div>
-
-                            <div class="presu-detalle">
-                                <?php echo htmlspecialchars($p["detalle"]); ?>
-                            </div>
-
-                            <div class="presu-fecha">
-                                <?php
-                                echo htmlspecialchars(
-                                    date("d/m/Y", strtotime($p["fecha_creacion"]))
-                                );
-                                ?>
-                            </div>
-
-                            <?php if ($p["estado"] === "pendiente"): ?>
-
-                                <div class="presu-actions">
-
-                                    <form method="POST">
-                                        <input type="hidden" name="id_presupuesto" value="<?php echo intval($p['id_presupuesto']); ?>">
-                                        <input type="hidden" name="accion" value="aprobar">
-                                        <button type="submit" class="presu-btn presu-btn-aprobar">
-                                            🟢 Aprobar
-                                        </button>
-                                    </form>
-
-                                    <button
-                                        type="button"
-                                        class="presu-btn presu-btn-negociar"
-                                        data-negociar-target="negociar-<?php echo $np; ?>"
-                                    >
-                                        🟡 Negociar
-                                    </button>
-
-                                    <form method="POST">
-                                        <input type="hidden" name="id_presupuesto" value="<?php echo intval($p['id_presupuesto']); ?>">
-                                        <input type="hidden" name="accion" value="rechazar">
-                                        <button
-                                            type="submit"
-                                            class="presu-btn presu-btn-rechazar"
-                                            onclick="return confirm('¿Rechazar este presupuesto?');"
-                                        >
-                                            🔴 Rechazar
-                                        </button>
-                                    </form>
-
-                                </div>
-
-                                <form method="POST" class="presu-negociar-form" id="negociar-<?php echo $np; ?>">
-                                    <input type="hidden" name="id_presupuesto" value="<?php echo intval($p['id_presupuesto']); ?>">
-                                    <input type="hidden" name="accion" value="negociar">
-                                    <input type="text" name="propuesta" placeholder="Ej: ¿$40000?" required>
-                                    <button type="submit">Enviar</button>
-                                </form>
-
-                            <?php endif; ?>
-
-                        </div>
-
-                    <?php endwhile; ?>
-
-                <?php else: ?>
-
-                    <p class="wa-empty">
-                        Todavía no tenés presupuestos.
-                    </p>
-
-                <?php endif; ?>
-
-            </div>
 
             <div class="wa-panel">
 
@@ -1079,6 +1010,14 @@ $total_pendientes = $pendientes->num_rows;
 
             <div class="wa-panel">
 
+                <?php if (isset($_GET["negociacion"])): ?>
+
+                    <div class="presu-note">
+                        Tu propuesta fue enviada al técnico por el chat.
+                    </div>
+
+                <?php endif; ?>
+
                 <?php if ($total_pendientes > 0): ?>
 
                     <p class="wa-section-title">
@@ -1087,26 +1026,32 @@ $total_pendientes = $pendientes->num_rows;
 
                     <ul class="wa-list">
 
-                        <?php while ($fila = $pendientes->fetch_assoc()): ?>
+                        <?php $nd = 0; while ($fila = $pendientes->fetch_assoc()): $nd++; ?>
 
-                            <?php $tiene_tecnico = !empty($fila["id_tecnico"]); ?>
+                            <?php
+                            $tiene_tecnico = !empty($fila["id_tecnico"]);
+                            $target_id = "detalle-disp-" . $nd;
+
+                            $sql_ultimo = "SELECT id_presupuesto, monto, detalle, estado, fecha_creacion
+                                           FROM Presupuesto
+                                           WHERE id_reparacion = ?
+                                           ORDER BY id_presupuesto DESC
+                                           LIMIT 1";
+
+                            $stmt_ultimo = $conexion->prepare($sql_ultimo);
+                            $stmt_ultimo->bind_param("i", $fila["id_reparacion"]);
+                            $stmt_ultimo->execute();
+
+                            $ultimo_presupuesto = $stmt_ultimo->get_result()->fetch_assoc();
+                            ?>
 
                             <li>
 
-                                <?php if ($tiene_tecnico): ?>
-
-                                    <a
-                                        class="wa-item"
-                                        href="chat/chat.php?id_reparacion=<?php
-                                            echo intval($fila["id_reparacion"]);
-                                        ?>"
-                                    >
-
-                                <?php else: ?>
-
-                                    <div class="wa-item-static">
-
-                                <?php endif; ?>
+                                <button
+                                    type="button"
+                                    class="wa-item wa-item-toggle"
+                                    data-target="<?php echo $target_id; ?>"
+                                >
 
                                     <div class="wa-avatar">
                                         <?php echo iconoDispositivo($fila["tipo_dispositivo"]); ?>
@@ -1158,15 +1103,141 @@ $total_pendientes = $pendientes->num_rows;
 
                                     </div>
 
-                                <?php if ($tiene_tecnico): ?>
+                                    <span class="wa-chevron-toggle">▼</span>
 
-                                    </a>
+                                </button>
 
-                                <?php else: ?>
+                                <div class="wa-detail" id="<?php echo $target_id; ?>">
+
+                                    <div class="wa-detail-row">
+                                        <span class="wa-detail-label">Ingresó el</span>
+                                        <span class="wa-detail-value">
+                                            <?php
+                                            echo htmlspecialchars(
+                                                date("d/m/Y", strtotime($fila["fecha_ingreso"]))
+                                            );
+                                            ?>
+                                        </span>
+                                    </div>
+
+                                    <?php if (!empty($fila["fecha_estimada_entrega"])): ?>
+                                        <div class="wa-detail-row">
+                                            <span class="wa-detail-label">Entrega estimada</span>
+                                            <span class="wa-detail-value">
+                                                <?php
+                                                echo htmlspecialchars(
+                                                    date("d/m/Y", strtotime($fila["fecha_estimada_entrega"]))
+                                                );
+                                                ?>
+                                            </span>
+                                        </div>
+                                    <?php endif; ?>
+
+                                    <div class="wa-detail-actions">
+
+                                        <?php if ($tiene_tecnico): ?>
+                                            <a
+                                                class="wa-detail-btn"
+                                                href="chat/chat.php?id_reparacion=<?php echo intval($fila['id_reparacion']); ?>"
+                                            >
+                                                💬 Ir al chat
+                                            </a>
+                                        <?php endif; ?>
+
+                                        <a
+                                            class="wa-detail-btn wa-detail-btn-secundario"
+                                            href="historial.php?id=<?php echo intval($fila['id_reparacion']); ?>"
+                                        >
+                                            📜 Historial
+                                        </a>
 
                                     </div>
 
-                                <?php endif; ?>
+                                    <?php if ($ultimo_presupuesto): ?>
+
+                                        <p class="wa-section-title">
+                                            Presupuesto
+                                        </p>
+
+                                        <div class="wa-detail-presu">
+
+                                            <div class="presu-top">
+
+                                                <span class="presu-device">
+                                                    <?php echo htmlspecialchars(date("d/m/Y", strtotime($ultimo_presupuesto["fecha_creacion"]))); ?>
+                                                </span>
+
+                                                <span
+                                                    class="presu-badge"
+                                                    style="background: <?php echo colorPresupuesto($ultimo_presupuesto['estado']); ?>;"
+                                                >
+                                                    <?php echo textoPresupuesto($ultimo_presupuesto["estado"]); ?>
+                                                </span>
+
+                                            </div>
+
+                                            <div class="presu-monto">
+                                                $<?php echo number_format((float) $ultimo_presupuesto["monto"], 2, ',', '.'); ?>
+                                            </div>
+
+                                            <div class="presu-detalle">
+                                                <?php echo htmlspecialchars($ultimo_presupuesto["detalle"]); ?>
+                                            </div>
+
+                                            <?php if ($ultimo_presupuesto["estado"] === "pendiente"): ?>
+
+                                                <div class="presu-actions">
+
+                                                    <form method="POST">
+                                                        <input type="hidden" name="id_presupuesto" value="<?php echo intval($ultimo_presupuesto['id_presupuesto']); ?>">
+                                                        <input type="hidden" name="accion" value="aprobar">
+                                                        <button type="submit" class="presu-btn presu-btn-aprobar">
+                                                            🟢 Aprobar
+                                                        </button>
+                                                    </form>
+
+                                                    <button
+                                                        type="button"
+                                                        class="presu-btn presu-btn-negociar"
+                                                        data-negociar-target="negociar-disp-<?php echo $nd; ?>"
+                                                    >
+                                                        🟡 Negociar
+                                                    </button>
+
+                                                    <form method="POST">
+                                                        <input type="hidden" name="id_presupuesto" value="<?php echo intval($ultimo_presupuesto['id_presupuesto']); ?>">
+                                                        <input type="hidden" name="accion" value="rechazar">
+                                                        <button
+                                                            type="submit"
+                                                            class="presu-btn presu-btn-rechazar"
+                                                            onclick="return confirm('¿Rechazar este presupuesto?');"
+                                                        >
+                                                            🔴 Rechazar
+                                                        </button>
+                                                    </form>
+
+                                                </div>
+
+                                                <form method="POST" class="presu-negociar-form" id="negociar-disp-<?php echo $nd; ?>">
+                                                    <input type="hidden" name="id_presupuesto" value="<?php echo intval($ultimo_presupuesto['id_presupuesto']); ?>">
+                                                    <input type="hidden" name="accion" value="negociar">
+                                                    <input type="text" name="propuesta" placeholder="Ej: ¿$40000?" required>
+                                                    <button type="submit">Enviar</button>
+                                                </form>
+
+                                            <?php endif; ?>
+
+                                        </div>
+
+                                    <?php else: ?>
+
+                                        <p class="wa-detail-presu-vacio">
+                                            Todavía no hay presupuesto para este dispositivo.
+                                        </p>
+
+                                    <?php endif; ?>
+
+                                </div>
 
                             </li>
 
@@ -1198,7 +1269,7 @@ $total_pendientes = $pendientes->num_rows;
         var tabs = document.querySelectorAll(".wa-tab");
         var track = document.querySelector(".wa-track");
         var viewport = document.querySelector(".wa-viewport");
-        var current = 1;
+        var current = 0;
 
         function setTab(index) {
 
@@ -1220,12 +1291,10 @@ $total_pendientes = $pendientes->num_rows;
         var params = new URLSearchParams(window.location.search);
         var tabParam = params.get("tab");
 
-        var indiceInicial = 1;
+        var indiceInicial = 0;
 
-        if (tabParam === "presupuestos") {
-            indiceInicial = 0;
-        } else if (tabParam === "en_reparacion") {
-            indiceInicial = 2;
+        if (tabParam === "en_reparacion") {
+            indiceInicial = 1;
         }
 
         setTab(indiceInicial);
@@ -1239,6 +1308,38 @@ $total_pendientes = $pendientes->num_rows;
 
                 if (form) {
                     form.classList.toggle("open");
+                }
+            });
+        });
+
+        var toggles = document.querySelectorAll(".wa-item-toggle");
+
+        toggles.forEach(function (btn) {
+
+            btn.addEventListener("click", function () {
+
+                var targetId = btn.getAttribute("data-target");
+                var detail = document.getElementById(targetId);
+
+                if (!detail) {
+                    return;
+                }
+
+                var yaAbierto = detail.classList.contains("open");
+
+                // Cerrar todos los demás antes de abrir este
+
+                document.querySelectorAll(".wa-detail.open").forEach(function (d) {
+                    d.classList.remove("open");
+                });
+
+                document.querySelectorAll(".wa-item-toggle.open").forEach(function (b) {
+                    b.classList.remove("open");
+                });
+
+                if (!yaAbierto) {
+                    detail.classList.add("open");
+                    btn.classList.add("open");
                 }
             });
         });

@@ -14,7 +14,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     if ($tipo === "cliente") {
 
-        $sql = "SELECT * FROM Cliente WHERE dni = ?";
+        $sql = "SELECT * FROM Cliente WHERE dni = ? AND activo = 1";
         $stmt = $conexion->prepare($sql);
         $stmt->bind_param("s", $dni);
         $stmt->execute();
@@ -35,7 +35,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     } elseif ($tipo === "tecnico") {
 
-        $sql = "SELECT * FROM Tecnico WHERE dni = ?";
+        $sql = "SELECT * FROM Tecnico WHERE dni = ? AND activo = 1";
         $stmt = $conexion->prepare($sql);
         $stmt->bind_param("s", $dni);
         $stmt->execute();
@@ -114,10 +114,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             padding: 20px;
         }
 
-        /* ============================================
-           FONDO OSCURO CON LÍNEAS NEÓN DIAGONALES
-           ============================================ */
-
         .neon-bg {
             position: fixed;
             inset: 0;
@@ -137,11 +133,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         }
 
         .neon-blue {
-            background: #29B6F6;
+            background: #7C4DFF;
             box-shadow:
-                0 0 6px #29B6F6,
-                0 0 20px #29B6F6,
-                0 0 40px rgba(41, 182, 246, 0.6);
+                0 0 6px #7C4DFF,
+                0 0 20px #7C4DFF,
+                0 0 40px rgba(124, 77, 255, 0.6);
         }
 
         .neon-purple {
@@ -158,10 +154,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         .l4 { width: 55%; top: 62%; right: -6%; transform: rotate(-35deg); }
         .l5 { width: 40%; top: 78%; right: -4%; transform: rotate(35deg); }
 
-        /* ============================================
-           TARJETA DE LOGIN
-           ============================================ */
-
         .login-card {
             position: relative;
             z-index: 1;
@@ -175,7 +167,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             box-shadow:
                 0 0 0 1px rgba(255, 255, 255, 0.03),
                 0 20px 60px rgba(0, 0, 0, 0.6),
-                0 0 40px rgba(41, 182, 246, 0.08);
+                0 0 40px rgba(124, 77, 255, 0.08);
         }
 
         .brand {
@@ -188,7 +180,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             height: 56px;
             margin: 0 auto 14px;
             border-radius: 16px;
-            background: linear-gradient(135deg, #29B6F6, #B24BF3);
+            background: linear-gradient(135deg, #7C4DFF, #B24BF3);
             display: flex;
             align-items: center;
             justify-content: center;
@@ -201,7 +193,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             font-size: 20px;
             font-weight: 700;
             letter-spacing: 0.5px;
-            background: linear-gradient(90deg, #29B6F6, #B24BF3);
+            background: linear-gradient(90deg, #7C4DFF, #B24BF3);
             -webkit-background-clip: text;
             background-clip: text;
             color: transparent;
@@ -240,8 +232,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
         .field select:focus,
         .field input:focus {
-            border-color: #29B6F6;
-            box-shadow: 0 0 0 3px rgba(41, 182, 246, 0.15);
+            border-color: #7C4DFF;
+            box-shadow: 0 0 0 3px rgba(124, 77, 255, 0.15);
         }
 
         .field select option {
@@ -255,7 +247,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             margin-top: 6px;
             border: none;
             border-radius: 10px;
-            background: linear-gradient(90deg, #29B6F6, #B24BF3);
+            background: linear-gradient(90deg, #7C4DFF, #B24BF3);
             color: #FFFFFF;
             font-size: 14.5px;
             font-weight: 700;
@@ -279,7 +271,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             text-align: center;
             margin-top: 18px;
             font-size: 13px;
-            color: #6FE0FF;
+            color: #C9A9FF;
             text-decoration: none;
         }
 
@@ -317,7 +309,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
         .test-users summary::before {
             content: "▸ ";
-            color: #29B6F6;
+            color: #7C4DFF;
         }
 
         .test-users[open] summary::before {

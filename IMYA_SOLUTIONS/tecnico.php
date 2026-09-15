@@ -480,6 +480,12 @@ $total_dispositivos = $dispositivos->num_rows;
             min-width: 90px;
         }
 
+        .wa-detail-btn-secundario {
+            background: rgba(178, 75, 243, 0.12);
+            border: 1px solid rgba(178, 75, 243, 0.4);
+            color: #D9A8FF;
+        }
+
         .wa-item:active,
         .wa-item:hover {
             background: rgba(38, 217, 201, 0.06);
@@ -953,6 +959,13 @@ $total_dispositivos = $dispositivos->num_rows;
                                             href="tecnico/presupuesto.php?id=<?php echo intval($fila['id_reparacion']); ?>"
                                         >
                                             💰 Presupuesto
+                                        </a>
+
+                                        <a
+                                            class="wa-detail-btn wa-detail-btn-secundario"
+                                            href="historial.php?id=<?php echo intval($fila['id_reparacion']); ?>"
+                                        >
+                                            📜 Historial
                                         </a>
 
                                     </div>

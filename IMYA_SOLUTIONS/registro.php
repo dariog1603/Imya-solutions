@@ -35,7 +35,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     } else {
 
-        // Verificar que el DNI no esté ya registrado
 
         $sql = "SELECT id_cliente FROM Cliente WHERE dni = ?";
         $stmt = $conexion->prepare($sql);
@@ -135,11 +134,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         }
 
         .neon-blue {
-            background: #29B6F6;
+            background: #7C4DFF;
             box-shadow:
-                0 0 6px #29B6F6,
-                0 0 20px #29B6F6,
-                0 0 40px rgba(41, 182, 246, 0.6);
+                0 0 6px #7C4DFF,
+                0 0 20px #7C4DFF,
+                0 0 40px rgba(124, 77, 255, 0.6);
         }
 
         .neon-purple {
@@ -169,7 +168,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             box-shadow:
                 0 0 0 1px rgba(255, 255, 255, 0.03),
                 0 20px 60px rgba(0, 0, 0, 0.6),
-                0 0 40px rgba(41, 182, 246, 0.08);
+                0 0 40px rgba(124, 77, 255, 0.08);
         }
 
         .brand {
@@ -182,7 +181,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             height: 56px;
             margin: 0 auto 14px;
             border-radius: 16px;
-            background: linear-gradient(135deg, #29B6F6, #B24BF3);
+            background: linear-gradient(135deg, #7C4DFF, #B24BF3);
             display: flex;
             align-items: center;
             justify-content: center;
@@ -195,7 +194,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             font-size: 20px;
             font-weight: 700;
             letter-spacing: 0.5px;
-            background: linear-gradient(90deg, #29B6F6, #B24BF3);
+            background: linear-gradient(90deg, #7C4DFF, #B24BF3);
             -webkit-background-clip: text;
             background-clip: text;
             color: transparent;
@@ -232,8 +231,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         }
 
         .field input:focus {
-            border-color: #29B6F6;
-            box-shadow: 0 0 0 3px rgba(41, 182, 246, 0.15);
+            border-color: #7C4DFF;
+            box-shadow: 0 0 0 3px rgba(124, 77, 255, 0.15);
         }
 
         .btn-registrar {
@@ -242,7 +241,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             margin-top: 6px;
             border: none;
             border-radius: 10px;
-            background: linear-gradient(90deg, #29B6F6, #B24BF3);
+            background: linear-gradient(90deg, #7C4DFF, #B24BF3);
             color: #FFFFFF;
             font-size: 14.5px;
             font-weight: 700;
@@ -282,7 +281,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             text-align: center;
             margin-top: 18px;
             font-size: 13px;
-            color: #6FE0FF;
+            color: #C9A9FF;
             text-decoration: none;
         }
 

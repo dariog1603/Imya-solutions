@@ -53,7 +53,34 @@ if (!$reparacion) {
     die("No tenés acceso a esta reparación.");
 }
 
-if ($_SERVER["REQUEST_METHOD"] === "POST") {
+
+// ==========================================================
+// VERIFICAR SI YA HAY UN PRESUPUESTO ACORDADO (APROBADO)
+// ==========================================================
+// Una vez que cliente y técnico llegaron a un acuerdo, no se
+// puede cargar ni editar el presupuesto de esta reparación.
+
+$sql = "SELECT id_presupuesto, monto, detalle, estado, fecha_creacion
+        FROM Presupuesto
+        WHERE id_reparacion = ?
+        ORDER BY id_presupuesto DESC
+        LIMIT 1";
+
+$stmt = $conexion->prepare($sql);
+$stmt->bind_param("i", $id_reparacion);
+$stmt->execute();
+
+$ultimo_presupuesto = $stmt->get_result()->fetch_assoc();
+
+$presupuesto_acordado =
+    $ultimo_presupuesto && $ultimo_presupuesto["estado"] === "aprobado";
+
+
+if ($_SERVER["REQUEST_METHOD"] === "POST" && $presupuesto_acordado) {
+    die("Ya se llegó a un acuerdo sobre el presupuesto de esta reparación. No se puede modificar.");
+}
+
+if ($_SERVER["REQUEST_METHOD"] === "POST" && !$presupuesto_acordado) {
 
     $monto = floatval($_POST["monto"]);
     $detalle = trim($_POST["detalle"]);
@@ -212,24 +239,24 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     }
 }
 
-$sql = "SELECT *
+// Volvemos a traer el último presupuesto por si el POST de arriba
+// acaba de crear uno nuevo (así el formulario muestra los datos
+// recién guardados).
 
+$sql = "SELECT id_presupuesto, monto, detalle, estado, fecha_creacion
         FROM Presupuesto
-
-        WHERE id_reparacion = ?";
+        WHERE id_reparacion = ?
+        ORDER BY id_presupuesto DESC
+        LIMIT 1";
 
 $stmt = $conexion->prepare($sql);
-
-$stmt->bind_param(
-    "i",
-    $id_reparacion
-);
-
+$stmt->bind_param("i", $id_reparacion);
 $stmt->execute();
 
-$resultado = $stmt->get_result();
+$presupuesto = $stmt->get_result()->fetch_assoc();
 
-$presupuesto = $resultado->fetch_assoc();
+$presupuesto_acordado =
+    $presupuesto && $presupuesto["estado"] === "aprobado";
 
 ?>
 
@@ -566,34 +593,51 @@ $presupuesto = $resultado->fetch_assoc();
             ?>
         </h3>
 
-        <form method="POST">
+        <?php if ($presupuesto_acordado): ?>
 
-            <div class="field">
-                <label>Monto</label>
-                <input
-                    type="number"
-                    name="monto"
-                    step="0.01"
-                    min="0"
-                    value="<?php echo $presupuesto ? $presupuesto["monto"] : ""; ?>"
-                    required
-                >
+            <div class="ok-box">
+                ✅ Cliente y técnico ya llegaron a un acuerdo por
+                <strong>$<?php echo number_format($presupuesto["monto"], 2, ',', '.'); ?></strong>.
+                El presupuesto de esta reparación no se puede modificar.
             </div>
 
-            <div class="field">
-                <label>Detalle</label>
-                <textarea
-                    name="detalle"
-                    rows="5"
-                    required
-                ><?php echo $presupuesto ? htmlspecialchars($presupuesto["detalle"]) : ""; ?></textarea>
-            </div>
+            <p class="info-line">
+                <strong>Detalle acordado:</strong>
+                <?php echo htmlspecialchars($presupuesto["detalle"]); ?>
+            </p>
 
-            <button type="submit" class="btn-guardar">
-                Guardar presupuesto
-            </button>
+        <?php else: ?>
 
-        </form>
+            <form method="POST">
+
+                <div class="field">
+                    <label>Monto</label>
+                    <input
+                        type="number"
+                        name="monto"
+                        step="0.01"
+                        min="0"
+                        value="<?php echo $presupuesto ? $presupuesto["monto"] : ""; ?>"
+                        required
+                    >
+                </div>
+
+                <div class="field">
+                    <label>Detalle</label>
+                    <textarea
+                        name="detalle"
+                        rows="5"
+                        required
+                    ><?php echo $presupuesto ? htmlspecialchars($presupuesto["detalle"]) : ""; ?></textarea>
+                </div>
+
+                <button type="submit" class="btn-guardar">
+                    Guardar presupuesto
+                </button>
+
+            </form>
+
+        <?php endif; ?>
 
     </div>
 

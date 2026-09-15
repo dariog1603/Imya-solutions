@@ -79,15 +79,12 @@ if ($tipo === "cliente") {
 ==========================================================
 BORRAR SOLO SI EL MENSAJE ES PROPIO
 ==========================================================
-No se permite borrar mensajes de negociación, para no
-romper el historial de presupuestos acordados.
 */
 
 $sql = "DELETE FROM Mensaje
         WHERE id_mensaje = ?
         AND id_reparacion = ?
-        AND emisor = ?
-        AND contenido NOT LIKE '[NEGOCIACION%'";
+        AND emisor = ?";
 
 $stmt = $conexion->prepare($sql);
 

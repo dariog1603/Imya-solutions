@@ -15,6 +15,13 @@ if ($id_reparacion <= 0) {
     die("Reparación no válida.");
 }
 
+
+/*
+==========================================================
+DATOS DE LA REPARACIÓN (verifica que exista y tenga técnico)
+==========================================================
+*/
+
 $sql = "SELECT
             r.id_reparacion,
             r.estado,
@@ -42,6 +49,13 @@ $reparacion = $stmt->get_result()->fetch_assoc();
 if (!$reparacion) {
     die("No se encontró esa conversación.");
 }
+
+
+/*
+==========================================================
+MENSAJES
+==========================================================
+*/
 
 $sql = "SELECT contenido, emisor, fecha_hora
         FROM Mensaje
@@ -354,6 +368,15 @@ $lista_mensajes = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
 
             </div>
 
+            <a
+                class="wa-back"
+                href="historial.php?id=<?php echo $id_reparacion; ?>"
+                title="Ver historial de estados"
+                style="font-size: 15px;"
+            >
+                📜
+            </a>
+
             <span class="wa-readonly-badge">SOLO LECTURA</span>
 
         </div>
@@ -376,6 +399,7 @@ $lista_mensajes = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
                         $mensaje["contenido"]
                     );
 
+                    // Para el admin: técnico a la derecha (mine), cliente a la izquierda (theirs)
                     $fila_clase = $es_sistema ? "system" : ($mensaje["emisor"] === "tecnico" ? "mine" : "theirs");
 
                     ?>
